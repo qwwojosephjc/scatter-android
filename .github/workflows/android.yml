@@ -17,11 +17,15 @@ jobs:
       - name: Install SCons
         run: pip install scons
 
+      - name: Install NDK 29 (same version Godot 4.8 uses)
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "ndk;29.0.14206865" > /dev/null
+          ls $ANDROID_HOME/ndk
+
       - name: Build arm64 libraries
         run: |
-          NDK=$(basename "$ANDROID_NDK_LATEST_HOME")
           for target in template_debug template_release; do
-            scons platform=android arch=arm64 target=$target api_version=4.7 ndk_version=$NDK use_static_cpp=yes
+            scons platform=android arch=arm64 target=$target api_version=4.7 ndk_version=29.0.14206865
           done
 
       - name: Register Android libraries

@@ -21,7 +21,7 @@ jobs:
         run: |
           NDK=$(basename "$ANDROID_NDK_LATEST_HOME")
           for target in template_debug template_release; do
-            scons platform=android arch=arm64 target=$target api_version=4.7 ndk_version=$NDK
+            scons platform=android arch=arm64 target=$target api_version=4.7 ndk_version=$NDK use_static_cpp=yes
           done
 
       - name: Register Android libraries

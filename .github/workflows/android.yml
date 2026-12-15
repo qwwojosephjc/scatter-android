@@ -1,0 +1,55 @@
+name: Build Terrain3D Scatter for Android
+
+on:
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get source
+        uses: actions/checkout@v4
+        with:
+          repository: aL1-robot/terrain3d_scatter
+          ref: v0.10.0
+          submodules: recursive
+
+      - name: Install SCons
+        run: pip install scons
+
+      - name: Build arm64 libraries
+        run: |
+          NDK=$(basename "$ANDROID_NDK_LATEST_HOME")
+          for target in template_debug template_release; do
+            scons platform=android arch=arm64 target=$target api_version=4.7 ndk_version=$NDK
+          done
+
+      - name: Register Android libraries
+        run: |
+          python3 - <<'EOF'
+          import glob, os
+          base = 'project/addons/terrain3d_scatter'
+          gdext = glob.glob(base + '/**/*.gdextension', recursive=True)[0]
+          libs = glob.glob(base + '/**/*.so', recursive=True)
+          entries = []
+          for kind, target in (('debug', 'template_debug'), ('release', 'template_release')):
+              so = [p for p in libs if 'android' in p and target in p][0]
+              res = 'res://addons/terrain3d_scatter/' + os.path.relpath(so, base)
+              entries.append(f'android.{kind}.arm64 = "{res}"')
+          text = open(gdext).read()
+          assert '[libraries]' in text
+          text = text.replace('[libraries]', '[libraries]\n' + '\n'.join(entries), 1)
+          open(gdext, 'w').write(text)
+          print(text)
+          EOF
+
+      - name: Pack addon
+        run: |
+          mkdir -p out/addons
+          cp -r project/addons/terrain3d_scatter out/addons/
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: terrain3d_scatter-android
+          path: out
